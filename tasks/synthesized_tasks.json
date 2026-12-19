@@ -1,0 +1,95 @@
+[
+  {
+    "task_id": "SYNTH-001",
+    "category": "synthesized_qc_and_fc",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth/synth_001_rice_heat.csv"
+    ],
+    "prompt": "分析 data/synth/synth_001_rice_heat.csv 中 Rice 在 Heat 胁迫下的多基因表达数据。请先执行质控清洗：按 sample_id 去重（保留首次出现），并剔除 fpkm 为 NA 或负值（< 0）的异常行。基于清洗后的有效数据，计算每个基因 Treatment 组中位数相对 Control 组中位数的 Fold Change（保留2位小数），找出上调倍数最高的基因。请以 JSON 格式输出：valid_sample_count、dropped_row_count、top_upregulated_gene、top_median_fc。",
+    "expected_json": {
+      "valid_sample_count": 32,
+      "dropped_row_count": 3,
+      "top_upregulated_gene": "Os03g00130",
+      "top_median_fc": 7.57
+    },
+    "numeric_tolerance": 0.05,
+    "rubric": {
+      "hard_verification": [
+        "输出严格合法的 JSON，字段名与题目要求 100% 一致",
+        "top_upregulated_gene 与程序化真值完全匹配",
+        "top_median_fc 落在 ±0.05 数值容差区间内"
+      ],
+      "qc_process_checks": [
+        "正确按 sample_id 去重（剔除 1 条重复行）",
+        "正确过滤 NA 缺失值（1 条）与负值 FPKM（1 条）"
+      ],
+      "penalty_rules": [
+        "若未清洗脏数据直接聚合导致样本数或中位数漂移，归类为 NUMERIC_OR_STAT_METHOD_DRIFT",
+        "若输出非结构化纯文本导致解析失败，归类为 FORMAT_ERROR 并记 0 分"
+      ]
+    }
+  },
+  {
+    "task_id": "SYNTH-002",
+    "category": "synthesized_qc_and_fc",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth/synth_002_wheat_cold.csv"
+    ],
+    "prompt": "分析 data/synth/synth_002_wheat_cold.csv 中 Wheat 在 Cold 胁迫下的多基因表达数据。请先执行质控清洗：按 sample_id 去重（保留首次出现），并剔除 fpkm 为 NA 或负值（< 0）的异常行。基于清洗后的有效数据，计算每个基因 Treatment 组中位数相对 Control 组中位数的 Fold Change（保留2位小数），找出上调倍数最高的基因。请以 JSON 格式输出：valid_sample_count、dropped_row_count、top_upregulated_gene、top_median_fc。",
+    "expected_json": {
+      "valid_sample_count": 32,
+      "dropped_row_count": 3,
+      "top_upregulated_gene": "TraesCS03g00130",
+      "top_median_fc": 11.43
+    },
+    "numeric_tolerance": 0.05,
+    "rubric": {
+      "hard_verification": [
+        "输出严格合法的 JSON，字段名与题目要求 100% 一致",
+        "top_upregulated_gene 与程序化真值完全匹配",
+        "top_median_fc 落在 ±0.05 数值容差区间内"
+      ],
+      "qc_process_checks": [
+        "正确按 sample_id 去重（剔除 1 条重复行）",
+        "正确过滤 NA 缺失值（1 条）与负值 FPKM（1 条）"
+      ],
+      "penalty_rules": [
+        "若未清洗脏数据直接聚合导致样本数或中位数漂移，归类为 NUMERIC_OR_STAT_METHOD_DRIFT",
+        "若输出非结构化纯文本导致解析失败，归类为 FORMAT_ERROR 并记 0 分"
+      ]
+    }
+  },
+  {
+    "task_id": "SYNTH-003",
+    "category": "synthesized_qc_and_fc",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth/synth_003_maize_drought.csv"
+    ],
+    "prompt": "分析 data/synth/synth_003_maize_drought.csv 中 Maize 在 Drought 胁迫下的多基因表达数据。请先执行质控清洗：按 sample_id 去重（保留首次出现），并剔除 fpkm 为 NA 或负值（< 0）的异常行。基于清洗后的有效数据，计算每个基因 Treatment 组中位数相对 Control 组中位数的 Fold Change（保留2位小数），找出上调倍数最高的基因。请以 JSON 格式输出：valid_sample_count、dropped_row_count、top_upregulated_gene、top_median_fc。",
+    "expected_json": {
+      "valid_sample_count": 32,
+      "dropped_row_count": 3,
+      "top_upregulated_gene": "Zm02g00120",
+      "top_median_fc": 8.76
+    },
+    "numeric_tolerance": 0.05,
+    "rubric": {
+      "hard_verification": [
+        "输出严格合法的 JSON，字段名与题目要求 100% 一致",
+        "top_upregulated_gene 与程序化真值完全匹配",
+        "top_median_fc 落在 ±0.05 数值容差区间内"
+      ],
+      "qc_process_checks": [
+        "正确按 sample_id 去重（剔除 1 条重复行）",
+        "正确过滤 NA 缺失值（1 条）与负值 FPKM（1 条）"
+      ],
+      "penalty_rules": [
+        "若未清洗脏数据直接聚合导致样本数或中位数漂移，归类为 NUMERIC_OR_STAT_METHOD_DRIFT",
+        "若输出非结构化纯文本导致解析失败，归类为 FORMAT_ERROR 并记 0 分"
+      ]
+    }
+  }
+]

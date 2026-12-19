@@ -1,0 +1,22 @@
+# Personal learning tutorials (keep locally, do not push)
+docs/
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+
+# Environment & secrets
+.env
+.env.*
+
+# Local AI tooling
+.antigravityignore

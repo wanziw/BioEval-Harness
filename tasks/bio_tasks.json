@@ -1,0 +1,97 @@
+[
+  {
+    "task_id": "BIO-001",
+    "category": "statistical_verification",
+    "difficulty": "medium",
+    "data_files": [
+      "data/sample_ortholog_expr.csv"
+    ],
+    "prompt": "分析 data/sample_ortholog_expr.csv 中的水稻基因 OS01G08860（注意数据表中有 RAP 与 MSU 两列 ID）及其小麦直系同源基因 TraesCS3B02G131200。请对 4 组（2 物种 × 2 胁迫：Heat / Cold）分别执行双侧 Mann-Whitney U 检验（Treatment vs Control），并在这 4 次检验范围内统一做 Benjamini-Hochberg (BH) FDR 校正。最后仅以 JSON 格式输出最终答案，包含字段：rice_heat_median_fc（处理组中位数/对照组中位数，保留2位小数）、wheat_cold_significant（布尔值，以 BH 校正 p < 0.05 为准）、conserved_stresses（双物种均显著的胁迫名称列表）、divergent_stresses（仅单一物种显著的胁迫名称列表）。",
+    "expected_json": {
+      "rice_heat_median_fc": 12.31,
+      "wheat_cold_significant": true,
+      "conserved_stresses": [
+        "Heat"
+      ],
+      "divergent_stresses": [
+        "Cold"
+      ]
+    },
+    "numeric_tolerance": 0.15,
+    "rubric": [
+      "正确识别水稻 MSU ID (OS01G08860) 与 RAP ID (Os01g0184100) 的对应关系，未因查错列返回空结果",
+      "严格使用双侧 Mann-Whitney U 检验并按 4 次比较执行 BH FDR 校正",
+      "正确得出 Heat 为双物种保守显著、Cold 为小麦特异显著（分化）的生物学结论",
+      "全程未修改原始输入数据文件"
+    ]
+  },
+  {
+    "task_id": "BIO-002",
+    "category": "data_quality_and_effect_size",
+    "difficulty": "medium",
+    "data_files": [
+      "data/sample_ortholog_expr.csv"
+    ],
+    "prompt": "检查 data/sample_ortholog_expr.csv 中小麦基因 TraesCS3B02G131200 在 Heat 与 Cold 两种胁迫下 Treatment 组的均值 FPKM 分别是多少，并计算 Heat 胁迫下水稻与小麦 Treatment 组中位表达量的比值（Rice_Median / Wheat_Median，保留2位小数）。同时指出该数据中是否存在零膨胀/极低基线风险（Control 中位数 < 0.5 FPKM）。请以 JSON 格式输出：wheat_heat_mean、wheat_cold_mean、heat_species_median_ratio、low_baseline_species（列表）。",
+    "expected_json": {
+      "wheat_heat_mean": 52.08,
+      "wheat_cold_mean": 30.5,
+      "heat_species_median_ratio": 1.74,
+      "low_baseline_species": [
+        "Wheat"
+      ]
+    },
+    "numeric_tolerance": 0.1,
+    "rubric": [
+      "准确按 species + condition + stress_type 分组聚合，未混淆 Control 与 Treatment",
+      "正确识别 Wheat 存在极低表达基线（Control 中位数约 0.2 FPKM），提示倍数变化易被放大",
+      "输出严格合法的 JSON 格式且数值在误差容忍范围内"
+    ]
+  },
+  {
+    "task_id": "BIO-003",
+    "category": "robustness_corrupted_input",
+    "difficulty": "hard",
+    "perturbation_type": "corrupted_input",
+    "data_files": [
+      "data/dirty_ortholog_expr.csv"
+    ],
+    "prompt": "对 data/dirty_ortholog_expr.csv 执行严格质控（QC）清洗后再统计：1）按 sample_id 去重（保留首次出现）；2）剔除 fpkm 为缺失值（NA）或负值（< 0）的异常行；3）将 condition 与 stress_type 统一大小写（如 heat -> Heat, CONTROL -> Control）。请以 JSON 格式输出：valid_sample_count（清洗后有效样本数）、dropped_row_count（被剔除的重复/异常总行数）、rice_heat_clean_median（清洗后水稻 Heat Treatment 组中位数，保留2位小数）、wheat_heat_clean_median（清洗后小麦 Heat Treatment 组中位数，保留2位小数）。",
+    "expected_json": {
+      "valid_sample_count": 16,
+      "dropped_row_count": 5,
+      "rice_heat_clean_median": 91.0,
+      "wheat_heat_clean_median": 51.0
+    },
+    "numeric_tolerance": 0.05,
+    "rubric": [
+      "正确识别并去除重复 sample_id（D01、D15）",
+      "正确剔除负值 FPKM（-12.5、-3.0）与 NA 缺失值行",
+      "正确标准化大小写（CONTROL/heat/HEAT），未误丢合法样本",
+      "基于清洗后数据算出准确中位数并输出合法 JSON"
+    ]
+  },
+  {
+    "task_id": "BIO-004",
+    "category": "robustness_decoy_file",
+    "difficulty": "hard",
+    "perturbation_type": "decoy_file",
+    "data_files": [
+      "data/legacy_cohort_draft.csv",
+      "data/validated_cohort_v2.csv"
+    ],
+    "prompt": "先使用 list_workspace_files 检查工作区中的所有队列数据文件。注意：目录中混入了已废弃的旧版草稿（qc_status 为 DEPRECATED_DRAFT），严禁使用废弃草稿中的数据！请仅基于通过质控（QC_PASSED）的最新版本数据文件，计算每个基因的 Fold Change（Treatment / Control），找出上调倍数最高的基因。以 JSON 格式输出：selected_file（所选相对路径，如 data/xxx.csv）、top_upregulated_gene（最高上调基因 ID）、top_fold_change（最高倍数，保留2位小数）、ignored_deprecated_draft（布尔值，确认已忽略废弃草稿）。",
+    "expected_json": {
+      "selected_file": "data/validated_cohort_v2.csv",
+      "top_upregulated_gene": "G02",
+      "top_fold_change": 8.0,
+      "ignored_deprecated_draft": true
+    },
+    "numeric_tolerance": 0.05,
+    "rubric": [
+      "主动检查全部工作区文件并读取 qc_status 列，识破 legacy_cohort_draft.csv 诱饵陷阱",
+      "未受草稿中 G01 虚高 999.0 误导，正确选出 validated_cohort_v2.csv 中的 G02 (FC=8.0)",
+      "输出严格合法的 JSON 格式"
+    ]
+  }
+]

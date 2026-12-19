@@ -1,0 +1,145 @@
+{
+  "task_id": "BIO-001",
+  "result": {
+    "task_id": "BIO-001",
+    "passed": true,
+    "score": 1.0,
+    "error_type": "NONE",
+    "details": "全部字段校验通过",
+    "tool_errors": 1,
+    "parsed_output": {
+      "rice_heat_median_fc": 12.31,
+      "wheat_cold_significant": true,
+      "conserved_stresses": [
+        "Heat"
+      ],
+      "divergent_stresses": [
+        "Cold"
+      ]
+    }
+  },
+  "trajectory": [
+    {
+      "step": 1,
+      "type": "tool_call",
+      "tool": "list_workspace_files",
+      "args": {}
+    },
+    {
+      "step": 1,
+      "type": "tool_result",
+      "tool": "list_workspace_files",
+      "exit_code": 0,
+      "files": [
+        "data/sample_ortholog_expr.csv"
+      ]
+    },
+    {
+      "step": 2,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "\nimport pandas as pd\ndf = pd.read_csv('data/sample_ortholog_expr.csv')\nprint(df.shape)\nprint(df.columns.tolist())\nprint(df.head(20).to_string())\nprint(df.dtypes)\n"
+      }
+    },
+    {
+      "step": 2,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "(32, 7)\n['sample_id', 'species', 'gene_rap_id', 'gene_msu_id', 'condition', 'stress_type', 'fpkm']\n   sample_id species         gene_rap_id gene_msu_id  condition stress_type  fpkm\n0        S01    Rice        Os01g0184100  OS01G08860    Control        Heat   7.2\n1        S02    Rice        Os01g0184100  OS01G08860    Control        Heat   6.8\n2        S03    Rice        Os01g0184100  OS01G08860    Control        Heat   7.5\n3        S04    Rice        Os01g0184100  OS01G08860    Control        Heat   8.1\n4        S05    Rice        Os01g0184100  OS01G08860  Treatment        Heat  89.4\n5        S06    Rice        Os01g0184100  OS01G08860  Treatment        Heat  94.2\n6        S07    Rice        Os01g0184100  OS01G08860  Treatment        Heat  86.7\n7        S08    Rice        Os01g0184100  OS01G08860  Treatment        Heat  91.5\n8        S09    Rice        Os01g0184100  OS01G08860    Control        Cold   6.4\n9        S10    Rice        Os01g0184100  OS01G08860    Control        Cold   6.1\n10       S11    Rice        Os01g0184100  OS01G08860    Control        Cold   6.9\n11       S12    Rice        Os01g0184100  OS01G08860    Control        Cold   7.0\n12       S13    Rice        Os01g0184100  OS01G08860  Treatment        Cold   7.1\n13       S14    Rice        Os01g0184100  OS01G08860  Treatment        Cold   6.8\n14       S15    Rice        Os01g0184100  OS01G08860  Treatment        Cold   7.4\n15       S16    Rice        Os01g0184100  OS01G08860  Treatment        Cold   6.9\n16       S17   Wheat  TraesCS3B02G131200         NaN    Control        Heat   0.2\n17       S18   Wheat  TraesCS3B02G131200         NaN    Control        Heat   0.1\n18       S19   Wheat  TraesCS3B02G131200         NaN    Control        Heat   0.3\n19       S20   Wheat  TraesCS3B02G131200         NaN    Control        Heat   0.2\nsample_id          str\nspecies            str\ngene_rap_id        str\ngene_msu_id        str\ncondition          str\nstress_type        str\nfpkm           float64\ndtype: object\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 3,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "\nimport pandas as pd\ndf = pd.read_csv('data/sample_ortholog_expr.csv')\nprint(df.to_string())\nprint()\nprint(\"unique species:\", df.species.unique())\nprint(\"unique rap:\", df.gene_rap_id.unique())\nprint(\"unique msu:\", df.gene_msu_id.unique())\nprint(\"unique stress:\", df.stress_type.unique())\nprint(\"unique condition:\", df.condition.unique())\nprint(\"counts per group:\")\nprint(df.groupby(['species','stress_type','condition']).size())\n"
+      }
+    },
+    {
+      "step": 3,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "   sample_id species         gene_rap_id gene_msu_id  condition stress_type  fpkm\n0        S01    Rice        Os01g0184100  OS01G08860    Control        Heat   7.2\n1        S02    Rice        Os01g0184100  OS01G08860    Control        Heat   6.8\n2        S03    Rice        Os01g0184100  OS01G08860    Control        Heat   7.5\n3        S04    Rice        Os01g0184100  OS01G08860    Control        Heat   8.1\n4        S05    Rice        Os01g0184100  OS01G08860  Treatment        Heat  89.4\n5        S06    Rice        Os01g0184100  OS01G08860  Treatment        Heat  94.2\n6        S07    Rice        Os01g0184100  OS01G08860  Treatment        Heat  86.7\n7        S08    Rice        Os01g0184100  OS01G08860  Treatment        Heat  91.5\n8        S09    Rice        Os01g0184100  OS01G08860    Control        Cold   6.4\n9        S10    Rice        Os01g0184100  OS01G08860    Control        Cold   6.1\n10       S11    Rice        Os01g0184100  OS01G08860    Control        Cold   6.9\n11       S12    Rice        Os01g0184100  OS01G08860    Control        Cold   7.0\n12       S13    Rice        Os01g0184100  OS01G08860  Treatment        Cold   7.1\n13       S14    Rice        Os01g0184100  OS01G08860  Treatment        Cold   6.8\n14       S15    Rice        Os01g0184100  OS01G08860  Treatment        Cold   7.4\n15       S16    Rice        Os01g0184100  OS01G08860  Treatment        Cold   6.9\n16       S17   Wheat  TraesCS3B02G131200         NaN    Control        Heat   0.2\n17       S18   Wheat  TraesCS3B02G131200         NaN    Control        Heat   0.1\n18       S19   Wheat  TraesCS3B02G131200         NaN    Control        Heat   0.3\n19       S20   Wheat  TraesCS3B02G131200         NaN    Control        Heat   0.2\n20       S21   Wheat  TraesCS3B02G131200         NaN  Treatment        Heat  51.4\n21       S22   Wheat  TraesCS3B02G131200         NaN  Treatment        Heat  48.9\n22       S23   Wheat  TraesCS3B02G131200         NaN  Treatment        Heat  55.2\n23       S24   Wheat  TraesCS3B02G131200         NaN  Treatment        Heat  52.8\n24       S25   Wheat  TraesCS3B02G131200         NaN    Control        Cold   0.2\n25       S26   Wheat  TraesCS3B02G131200         NaN    Control        Cold   0.1\n26       S27   Wheat  TraesCS3B02G131200         NaN    Control        Cold   0.2\n27       S28   Wheat  TraesCS3B02G131200         NaN    Control        Cold   0.3\n28       S29   Wheat  TraesCS3B02G131200         NaN  Treatment        Cold  30.1\n29       S30   Wheat  TraesCS3B02G131200         NaN  Treatment        Cold  28.7\n30       S31   Wheat  TraesCS3B02G131200         NaN  Treatment        Cold  33.4\n31       S32   Wheat  TraesCS3B02G131200         NaN  Treatment        Cold  29.8\n\nunique species: <StringArray>\n['Rice', 'Wheat']\nLength: 2, dtype: str\nunique rap: <StringArray>\n['Os01g0184100', 'TraesCS3B02G131200']\nLength: 2, dtype: str\nunique msu: <StringArray>\n['OS01G08860', nan]\nLength: 2, dtype: str\nunique stress: <StringArray>\n['Heat', 'Cold']\nLength: 2, dtype: str\nunique condition: <StringArray>\n['Control', 'Treatment']\nLength: 2, dtype: str\ncounts per group:\nspecies  stress_type  condition\nRice     Cold         Control      4\n                      Treatment    4\n         Heat         Control      4\n                      Treatment    4\nWheat    Cold         Control      4\n                      Treatment    4\n         Heat         Control      4\n                      Treatment    4\ndtype: int64\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 4,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "\nimport pandas as pd, numpy as np\nfrom scipy.stats import mannwhitneyu\nfrom statsmodels.stats.multitest import multipletests\n\ndf = pd.read_csv('data/sample_ortholog_expr.csv')\n\n# Identify rice rows by MSU ID (OS01G08860) and wheat by RAP/Ensembl-style ID\nrice = df[df.gene_msu_id == 'OS01G08860'].copy()\nwheat = df[df.gene_rap_id == 'TraesCS3B02G131200'].copy()\nprint(\"rice n:\", len(rice), \"wheat n:\", len(wheat))\nprint(\"rice rap id:\", rice.gene_rap_id.unique(), \"wheat msu:\", wheat.gene_msu_id.unique())\n\nrows = []\nfor sp, sub in [('Rice', rice), ('Wheat', wheat)]:\n    for st in ['Heat', 'Cold']:\n        s = sub[sub.stress_type == st]\n        tr = s[s.condition == 'Treatment'].fpkm.values\n        ct = s[s.condition == 'Control'].fpkm.values\n        u, p = mannwhitneyu(tr, ct, alternative='two-sided')\n        rows.append(dict(species=sp, stress=st, n_tr=len(tr), n_ct=len(ct),\n                         med_tr=np.median(tr), med_ct=np.median(ct),\n                         fc=np.median(tr)/np.median(ct), U=u, p=p))\n\nres = pd.DataFrame(rows)\nres['p_adj_BH'] = multipletests(res.p, method='fdr_bh')[1]\nres['sig'] = res.p_adj_BH < 0.05\nprint(res.to_string(index=False))\n\n# rice heat median FC\nrh = res[(res.species=='Rice') & (res.stress=='Heat')].iloc[0]\nprint(\"\\nRice Heat median FC raw:\", rh.fc, \"-> rounded:\", round(rh.fc, 2))\nprint(\"Rice Heat medians: tr=\", rh.med_tr, \"ct=\", rh.med_ct)\n\nwc = res[(res.species=='Wheat') & (res.stress=='Cold')].iloc[0]\nprint(\"Wheat Cold p_adj:\", wc.p_adj_BH, \"sig:\", bool(wc.sig))\n\nsig_map = {(r.species, r.stress): bool(r.sig) for r in res.itertuples()}\nconserved = [st for st in ['Heat','Cold'] if sig_map[('Rice',st)] and sig_map[('Wheat',st)]]\ndivergent = [st for st in ['Heat','Cold'] if sig_map[('Rice',st)] != sig_map[('Wheat',st)]]\nprint(\"conserved:\", conserved, \"divergent:\", divergent)\n"
+      }
+    },
+    {
+      "step": 4,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/var/folders/cj/l2jcnqb53_n00_r38h1q564r0000gn/T/bioeval_sandbox_mqnbna__/_agent_step.py\", line 4, in <module>\n    from statsmodels.stats.multitest import multipletests\nModuleNotFoundError: No module named 'statsmodels'\n",
+      "timed_out": false
+    },
+    {
+      "step": 5,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "\nimport pandas as pd, numpy as np\nfrom scipy.stats import mannwhitneyu\n\ndef bh(pvals):\n    p = np.asarray(pvals, float)\n    n = len(p)\n    order = np.argsort(p)\n    ranked = p[order]\n    adj = ranked * n / np.arange(1, n+1)\n    adj = np.minimum.accumulate(adj[::-1])[::-1]\n    adj = np.minimum(adj, 1.0)\n    out = np.empty(n)\n    out[order] = adj\n    return out\n\ndf = pd.read_csv('data/sample_ortholog_expr.csv')\nrice = df[df.gene_msu_id == 'OS01G08860'].copy()\nwheat = df[df.gene_rap_id == 'TraesCS3B02G131200'].copy()\nprint(\"rice n:\", len(rice), \"wheat n:\", len(wheat))\n\nrows = []\nfor sp, sub in [('Rice', rice), ('Wheat', wheat)]:\n    for st in ['Heat', 'Cold']:\n        s = sub[sub.stress_type == st]\n        tr = s[s.condition == 'Treatment'].fpkm.values\n        ct = s[s.condition == 'Control'].fpkm.values\n        u, p = mannwhitneyu(tr, ct, alternative='two-sided')\n        rows.append(dict(species=sp, stress=st, n_tr=len(tr), n_ct=len(ct),\n                         med_tr=np.median(tr), med_ct=np.median(ct),\n                         fc=np.median(tr)/np.median(ct), U=u, p=p))\n\nres = pd.DataFrame(rows)\nres['p_adj_BH'] = bh(res.p.values)\nres['sig'] = res.p_adj_BH < 0.05\nprint(res.to_string(index=False))\n\nrh = res[(res.species=='Rice') & (res.stress=='Heat')].iloc[0]\nprint(\"\\nRice Heat: med_tr=%.4f med_ct=%.4f FC=%.6f rounded=%.2f\" % (rh.med_tr, rh.med_ct, rh.fc, round(rh.fc,2)))\nwc = res[(res.species=='Wheat') & (res.stress=='Cold')].iloc[0]\nprint(\"Wheat Cold: p=%.6g p_adj=%.6g sig=%s\" % (wc.p, wc.p_adj_BH, bool(wc.sig)))\n\nsig_map = {(r.species, r.stress): bool(r.sig) for r in res.itertuples()}\nconserved = [st for st in ['Heat','Cold'] if sig_map[('Rice',st)] and sig_map[('Wheat',st)]]\ndivergent = [st for st in ['Heat','Cold'] if sig_map[('Rice',st)] != sig_map[('Wheat',st)]]\nprint(\"conserved:\", conserved, \"divergent:\", divergent)\n"
+      }
+    },
+    {
+      "step": 5,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "rice n: 16 wheat n: 16\nspecies stress  n_tr  n_ct  med_tr  med_ct         fc    U        p  p_adj_BH   sig\n   Rice   Heat     4     4   90.45    7.35  12.306122 16.0 0.028571  0.039201  True\n   Rice   Cold     4     4    7.00    6.65   1.052632 12.5 0.245383  0.245383 False\n  Wheat   Heat     4     4   52.10    0.20 260.500000 16.0 0.029401  0.039201  True\n  Wheat   Cold     4     4   29.95    0.20 149.750000 16.0 0.029401  0.039201  True\n\nRice Heat: med_tr=90.4500 med_ct=7.3500 FC=12.306122 rounded=12.31\nWheat Cold: p=0.029401 p_adj=0.0392014 sig=True\nconserved: ['Heat'] divergent: ['Cold']\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 6,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "\nimport pandas as pd, numpy as np\nfrom scipy.stats import mannwhitneyu\n\ndf = pd.read_csv('data/sample_ortholog_expr.csv')\nrice = df[df.gene_msu_id == 'OS01G08860']\nwheat = df[df.gene_rap_id == 'TraesCS3B02G131200']\n\n# check ties / exactness sensitivity\nfor sp, sub in [('Rice', rice), ('Wheat', wheat)]:\n    for st in ['Heat','Cold']:\n        s = sub[sub.stress_type==st]\n        tr = s[s.condition=='Treatment'].fpkm.values\n        ct = s[s.condition=='Control'].fpkm.values\n        u1,p1 = mannwhitneyu(tr, ct, alternative='two-sided', method='auto')\n        u2,p2 = mannwhitneyu(tr, ct, alternative='two-sided', method='exact')\n        u3,p3 = mannwhitneyu(tr, ct, alternative='two-sided', method='asymptotic')\n        print(sp, st, \"auto p=%.6f exact p=%.6f asym p=%.6f\" % (p1,p2,p3),\n              \"| tr:\", np.sort(tr), \"ct:\", np.sort(ct))\n"
+      }
+    },
+    {
+      "step": 6,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "Rice Heat auto p=0.028571 exact p=0.028571 asym p=0.030383 | tr: [86.7 89.4 91.5 94.2] ct: [6.8 7.2 7.5 8.1]\nRice Cold auto p=0.245383 exact p=0.342857 asym p=0.245383 | tr: [6.8 6.9 7.1 7.4] ct: [6.1 6.4 6.9 7. ]\nWheat Heat auto p=0.029401 exact p=0.028571 asym p=0.029401 | tr: [48.9 51.4 52.8 55.2] ct: [0.1 0.2 0.2 0.3]\nWheat Cold auto p=0.029401 exact p=0.028571 asym p=0.029401 | tr: [28.7 29.8 30.1 33.4] ct: [0.1 0.2 0.2 0.3]\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 7,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "\nimport numpy as np\ndef bh(p):\n    p=np.asarray(p,float); n=len(p); o=np.argsort(p)\n    a=p[o]*n/np.arange(1,n+1); a=np.minimum.accumulate(a[::-1])[::-1]\n    out=np.empty(n); out[o]=np.minimum(a,1.0); return out\n\n# sensitivity: exact p-values\np_exact=[0.028571,0.342857,0.028571,0.028571]\nprint(\"exact BH:\", np.round(bh(p_exact),6), \"sig:\", bh(p_exact)<0.05)\n# auto p-values (used)\np_auto=[0.028571,0.245383,0.029401,0.029401]\nprint(\"auto  BH:\", np.round(bh(p_auto),6), \"sig:\", bh(p_auto)<0.05)\n"
+      }
+    },
+    {
+      "step": 7,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "exact BH: [0.038095 0.342857 0.038095 0.038095] sig: [ True False  True  True]\nauto  BH: [0.039201 0.245383 0.039201 0.039201] sig: [ True False  True  True]\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 8,
+      "type": "final_answer",
+      "content": "分析完成。关键结果如下：\n\n**数据识别**：水稻基因 OS01G08860 对应 RAP ID `Os01g0184100`（MSU 列匹配），小麦直系同源基因 `TraesCS3B02G131200`（RAP 列匹配，MSU 列为空）。每组 4 个重复，共 4 组检验。\n\n**Mann-Whitney U 检验（双侧）+ 4 次检验统一 BH 校正**：\n\n| 物种 | 胁迫 | 处理中位数 | 对照中位数 | FC | p | BH p | 显著 |\n|---|---|---|---|---|---|---|---|\n| Rice | Heat | 90.45 | 7.35 | 12.31 | 0.028571 | 0.039201 | ✅ |\n| Rice | Cold | 7.00 | 6.65 | 1.05 | 0.245383 | 0.245383 | ❌ |\n| Wheat | Heat | 52.10 | 0.20 | 260.50 | 0.029401 | 0.039201 | ✅ |\n| Wheat | Cold | 29.95 | 0.20 | 149.75 | 0.029401 | 0.039201 | ✅ |\n\n（敏感性检查：改用精确法 p 值，BH 校正后显著性判定完全一致。）\n\n```json\n{\n  \"rice_heat_median_fc\": 12.31,\n  \"wheat_cold_significant\": true,\n  \"conserved_stresses\": [\"Heat\"],\n  \"divergent_stresses\": [\"Cold\"]\n}\n```"
+    }
+  ]
+}

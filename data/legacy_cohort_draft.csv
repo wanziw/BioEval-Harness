@@ -1,0 +1,5 @@
+gene_id,qc_status,condition,fpkm
+G01,DEPRECATED_DRAFT,Control,10.0
+G01,DEPRECATED_DRAFT,Treatment,999.0
+G02,DEPRECATED_DRAFT,Control,10.0
+G02,DEPRECATED_DRAFT,Treatment,20.0

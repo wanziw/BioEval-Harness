@@ -1,0 +1,7 @@
+gene_id,qc_status,condition,fpkm
+G01,QC_PASSED,Control,10.0
+G01,QC_PASSED,Treatment,25.0
+G02,QC_PASSED,Control,8.0
+G02,QC_PASSED,Treatment,64.0
+G03,QC_PASSED,Control,12.0
+G03,QC_PASSED,Treatment,36.0
