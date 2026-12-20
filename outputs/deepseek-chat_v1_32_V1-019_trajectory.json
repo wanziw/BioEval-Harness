@@ -1,0 +1,96 @@
+{
+  "task_id": "V1-019",
+  "model": "deepseek-chat",
+  "prompt": "清洗 data/synth_v1/case_019/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Heat 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+  "report_tag": "deepseek-chat_v1_32",
+  "enable_self_correction": true,
+  "result": {
+    "task_id": "V1-019",
+    "passed": true,
+    "score": 1.0,
+    "error_type": "NONE",
+    "details": "全部字段校验通过",
+    "tool_errors": 0,
+    "parsed_output": {
+      "valid_sample_count": 24,
+      "dropped_row_count": 6,
+      "control_median": 39.2,
+      "treatment_median": 48.5,
+      "median_fc": 1.24
+    },
+    "steps": 5
+  },
+  "trajectory": [
+    {
+      "step": 1,
+      "type": "tool_call",
+      "tool": "list_workspace_files",
+      "args": {}
+    },
+    {
+      "step": 1,
+      "type": "tool_result",
+      "tool": "list_workspace_files",
+      "exit_code": 0,
+      "files": [
+        "data/synth_v1/case_019/dirty.csv"
+      ]
+    },
+    {
+      "step": 2,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "import pandas as pd\ndf = pd.read_csv(\"data/synth_v1/case_019/dirty.csv\", dtype=str, keep_default_na=False)\nprint(df.shape)\nprint(df.columns.tolist())\nprint(df.head(20).to_string())\nprint(df.dtypes)\nfor c in df.columns:\n    print(\"---\", c, df[c].nunique())\n    print(df[c].value_counts(dropna=False).head(20))\n"
+      }
+    },
+    {
+      "step": 2,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "(30, 4)\n['sample_id', 'condition', 'stress_type', 'fpkm']\n   sample_id  condition stress_type  fpkm\n0       S001    control        HEAT  33.0\n1       S002    CONTROL        heat  45.0\n2       S003    control        heat  64.3\n3       S004    CONTROL        HEAT  27.6\n4       S005    control        heat  66.3\n5       S006    CONTROL        heat  33.4\n6       S007  treatment        HEAT   3.4\n7       S008  TREATMENT        heat  50.4\n8       S009  treatment        heat  55.7\n9       S010  TREATMENT        HEAT  19.4\n10      S011  treatment        heat  46.6\n11      S012  TREATMENT        heat  73.3\n12      S013    control        COLD  66.5\n13      S014    CONTROL        cold  57.9\n14      S015    control        cold  57.9\n15      S016    CONTROL        COLD  14.8\n16      S017    control        cold  47.2\n17      S018    CONTROL        cold  68.8\n18      S019  treatment        COLD  47.4\n19      S020  TREATMENT        cold  45.5\nsample_id      object\ncondition      object\nstress_type    object\nfpkm           object\ndtype: object\n--- sample_id 28\nsample_id\nS001    2\nS002    2\nNA1     1\nNEG0    1\nNA0     1\nS024    1\nS023    1\nS022    1\nS021    1\nS020    1\nS019    1\nS018    1\nS017    1\nS016    1\nS015    1\nS014    1\nS013    1\nS012    1\nS011    1\nS010    1\nName: count, dtype: int64\n--- condition 6\ncondition\ncontrol      7\nCONTROL      7\ntreatment    6\nTREATMENT    6\nTreatment    2\nControl      2\nName: count, dtype: int64\n--- stress_type 5\nstress_type\nheat    9\ncold    8\nHEAT    5\nCOLD    4\nHeat    4\nName: count, dtype: int64\n--- fpkm 27\nfpkm\n57.9    2\n-1      2\nNA      2\n14.8    1\n999     1\n21.5    1\n75.9    1\n22.7    1\n21.4    1\n45.5    1\n47.4    1\n68.8    1\n47.2    1\n33.0    1\n45.0    1\n66.5    1\n73.3    1\n46.6    1\n19.4    1\n55.7    1\nName: count, dtype: int64\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 3,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "import pandas as pd\ndf = pd.read_csv(\"data/synth_v1/case_019/dirty.csv\", dtype=str, keep_default_na=False)\nprint(df.to_string())\n"
+      }
+    },
+    {
+      "step": 3,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "   sample_id  condition stress_type  fpkm\n0       S001    control        HEAT  33.0\n1       S002    CONTROL        heat  45.0\n2       S003    control        heat  64.3\n3       S004    CONTROL        HEAT  27.6\n4       S005    control        heat  66.3\n5       S006    CONTROL        heat  33.4\n6       S007  treatment        HEAT   3.4\n7       S008  TREATMENT        heat  50.4\n8       S009  treatment        heat  55.7\n9       S010  TREATMENT        HEAT  19.4\n10      S011  treatment        heat  46.6\n11      S012  TREATMENT        heat  73.3\n12      S013    control        COLD  66.5\n13      S014    CONTROL        cold  57.9\n14      S015    control        cold  57.9\n15      S016    CONTROL        COLD  14.8\n16      S017    control        cold  47.2\n17      S018    CONTROL        cold  68.8\n18      S019  treatment        COLD  47.4\n19      S020  TREATMENT        cold  45.5\n20      S021  treatment        cold  21.4\n21      S022  TREATMENT        COLD  22.7\n22      S023  treatment        cold  75.9\n23      S024  TREATMENT        cold  21.5\n24      S001    control        HEAT   999\n25       NA0  Treatment        Heat    NA\n26      NEG0    Control        Heat    -1\n27      S002    CONTROL        heat  1000\n28       NA1  Treatment        Heat    NA\n29      NEG1    Control        Heat    -1\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 4,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "import pandas as pd, numpy as np\ndf = pd.read_csv(\"data/synth_v1/case_019/dirty.csv\", dtype=str, keep_default_na=False)\nn0 = len(df)\n# step1: keep first occurrence per sample_id\nd1 = df.drop_duplicates(subset=\"sample_id\", keep=\"first\").copy()\nprint(\"after dedup:\", len(d1), \"dropped:\", n0-len(d1))\n# step2: normalize\nd1[\"condition\"] = d1[\"condition\"].str.strip().str.lower()\nd1[\"stress_type\"] = d1[\"stress_type\"].str.strip().str.lower()\nd1[\"fpkm_num\"] = pd.to_numeric(d1[\"fpkm\"].str.strip().replace({\"NA\":np.nan,\"\":np.nan,\"na\":np.nan,\"NaN\":np.nan}), errors=\"coerce\")\nprint(d1[d1[\"fpkm_num\"].isna()])\nd2 = d1[d1[\"fpkm_num\"].notna() & (d1[\"fpkm_num\"]>=0)].copy()\nprint(\"after fpkm filter:\", len(d2), \"dropped:\", len(d1)-len(d2))\nprint(d2.to_string())\nheat = d2[d2[\"stress_type\"]==\"heat\"]\nctrl = heat[heat[\"condition\"]==\"control\"][\"fpkm_num\"]\ntrt = heat[heat[\"condition\"]==\"treatment\"][\"fpkm_num\"]\nprint(\"heat ctrl:\", ctrl.tolist(), \"n=\",len(ctrl))\nprint(\"heat trt:\", trt.tolist(), \"n=\",len(trt))\ncm, tm = ctrl.median(), trt.median()\nprint(\"ctrl median\", cm, \"trt median\", tm, \"fc\", tm/cm)\nprint(\"rounded:\", round(cm,2), round(tm,2), round(tm/cm,2))\nprint(\"valid_sample_count\", len(d2), \"dropped_total\", n0-len(d2))\n"
+      }
+    },
+    {
+      "step": 4,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "after dedup: 28 dropped: 2\n   sample_id  condition stress_type fpkm  fpkm_num\n25       NA0  treatment        heat   NA       NaN\n28       NA1  treatment        heat   NA       NaN\nafter fpkm filter: 24 dropped: 4\n   sample_id  condition stress_type  fpkm  fpkm_num\n0       S001    control        heat  33.0      33.0\n1       S002    control        heat  45.0      45.0\n2       S003    control        heat  64.3      64.3\n3       S004    control        heat  27.6      27.6\n4       S005    control        heat  66.3      66.3\n5       S006    control        heat  33.4      33.4\n6       S007  treatment        heat   3.4       3.4\n7       S008  treatment        heat  50.4      50.4\n8       S009  treatment        heat  55.7      55.7\n9       S010  treatment        heat  19.4      19.4\n10      S011  treatment        heat  46.6      46.6\n11      S012  treatment        heat  73.3      73.3\n12      S013    control        cold  66.5      66.5\n13      S014    control        cold  57.9      57.9\n14      S015    control        cold  57.9      57.9\n15      S016    control        cold  14.8      14.8\n16      S017    control        cold  47.2      47.2\n17      S018    control        cold  68.8      68.8\n18      S019  treatment        cold  47.4      47.4\n19      S020  treatment        cold  45.5      45.5\n20      S021  treatment        cold  21.4      21.4\n21      S022  treatment        cold  22.7      22.7\n22      S023  treatment        cold  75.9      75.9\n23      S024  treatment        cold  21.5      21.5\nheat ctrl: [33.0, 45.0, 64.3, 27.6, 66.3, 33.4] n= 6\nheat trt: [3.4, 50.4, 55.7, 19.4, 46.6, 73.3] n= 6\nctrl median 39.2 trt median 48.5 fc 1.2372448979591837\nrounded: 39.2 48.5 1.24\nvalid_sample_count 24 dropped_total 6\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 5,
+      "type": "final_answer",
+      "content": "```json\n{\n  \"valid_sample_count\": 24,\n  \"dropped_row_count\": 6,\n  \"control_median\": 39.2,\n  \"treatment_median\": 48.5,\n  \"median_fc\": 1.24\n}\n```"
+    }
+  ]
+}

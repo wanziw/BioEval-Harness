@@ -36,9 +36,24 @@ export OPENAI_BASE_URL="https://api.deepseek.com/v1"
 python3 run_eval.py --model deepseek-chat
 ```
 
+### 3. 复现 32 题与轨迹诊断
+
+```bash
+python3 src/synth_task.py --seed 42 --num-tasks 32 --out-tasks tasks/bioeval_v1_32.json
+python3 run_eval.py --tasks tasks/bioeval_v1_32.json --dry-run
+python3 -m unittest discover -s tests -v
+python3 -m src.diagnose --outputs-dir outputs --out-dir outputs
+```
+
+四类题各 8 道，使用 `data/synth_v1/` 下的小型模拟 CSV。基因 ID 映射仅供测试。生成器回读文件计算真值，测试独立复算。dry-run 检查沙箱文件并回放模拟答案，不调用模型，也不写训练轨迹。默认 BIO-002 故意保留数值错例。
+
+真实评测时移除 `--dry-run`，用不同的 `--report-tag` 区分报告与轨迹。加上 `--no-self-correction` 后，工具首次报错即结束当前题。子进程在临时工作目录执行模型代码，运行真实评测请使用隔离环境。
+
+诊断保留原始日志。无工具报错且对话完整的 PASS 写入 `sft_train.jsonl`。FAIL 的最终错误类型、首次可定位错误及截至该事件的轨迹写入 `dpo_failed_manifest.jsonl`，仅含失败样本，不构造偏好对。缺少中间证据时采用首次交卷或最后可见步骤，空轨迹的起点为 null。
+
 ## Roadmap
 - [x] Isolated Python sandbox with read-only data copy & timeout guard
 - [x] OpenAI-compatible Function Calling Agent Harness & full trajectory logging
 - [x] Programmatic Verifier & automated Bad Case Taxonomy
-- [ ] LLM-assisted synthetic task & rubric generator (`src/synth_task.py`)
+- [x] Deterministic task & rubric generator (`src/synth_task.py`)
 - [ ] Multi-model benchmark leaderboard (DeepSeek / Qwen / GPT / Claude) on 15+ bio-research tasks

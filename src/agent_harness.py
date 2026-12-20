@@ -16,10 +16,8 @@ agent_harness.py — 轻量级科研 Agent Harness（智能体主循环引擎）
 """
 
 import json
-import os
 from typing import Any, Dict, List, Tuple
 
-from openai import OpenAI
 from src.sandbox import CodeSandbox
 
 # 1. 工具说明书（Tool Schema）：按 OpenAI Function Calling 标准格式写给大模型看
@@ -67,9 +65,17 @@ def run_agent_on_task(
     base_url: str,
     project_root: str = ".",
     max_steps: int = 8,
+    enable_self_correction: bool = True,
 ) -> Tuple[str, List[Dict[str, Any]]]:
+    from openai import OpenAI
+
     # 初始化 OpenAI 协议客户端（DeepSeek / Qwen / GPT / 本地 vLLM 全都兼容这一套接口）
-    client = OpenAI(api_key=api_key, base_url=base_url)
+    # 显式指定 gzip/deflate，避免 httpx2 + 旧版 brotli 解码器报 TypeError: process() takes no keyword arguments
+    client = OpenAI(
+        api_key=api_key,
+        base_url=base_url,
+        default_headers={"Accept-Encoding": "gzip, deflate"},
+    )
     # 为这道题单独创建一个隔离沙箱
     sandbox = CodeSandbox(data_files=task["data_files"], project_root=project_root)
 
@@ -103,11 +109,16 @@ def run_agent_on_task(
                 for tc in msg.tool_calls:
                     fn_name = tc.function.name
                     # 解析模型生成的 JSON 参数（例如 {"code": "import pandas..."}）
-                    args = json.loads(tc.function.arguments or "{}")
+                    try:
+                        args = json.loads(tc.function.arguments or "{}")
+                    except json.JSONDecodeError:
+                        args = tc.function.arguments
                     trajectory.append({"step": step, "type": "tool_call", "tool": fn_name, "args": args})
 
                     # 真正执行工具的地方（大模型只负责“发号施令”，是我们本地代码帮它执行）
-                    if fn_name == "list_workspace_files":
+                    if not isinstance(args, dict) or (fn_name == "run_python" and not isinstance(args.get("code"), str)):
+                        result = {"exit_code": 1, "stderr": "Invalid tool arguments", "error_type": "FORMAT_ERROR"}
+                    elif fn_name == "list_workspace_files":
                         result = {"exit_code": 0, "files": sandbox.list_files()}
                     elif fn_name == "run_python":
                         result = sandbox.run_python(args.get("code", ""))
@@ -116,6 +127,10 @@ def run_agent_on_task(
 
                     # 记录工具执行结果到轨迹日志
                     trajectory.append({"step": step, "type": "tool_result", "tool": fn_name, **result})
+                    if not enable_self_correction and result["exit_code"] != 0:
+                        return "", trajectory
+                    if not enable_self_correction:
+                        result.pop("stderr", None)
                     # 关键一步：把沙箱输出/报错以 role="tool" 的身份塞回 messages
                     # 下一轮循环时，模型就能“看见”刚才代码跑出了什么（如果缺包报错，它就会自己改代码！）
                     messages.append({

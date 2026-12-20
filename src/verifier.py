@@ -58,6 +58,24 @@ def verify_task_output(
         if step.get("type") == "tool_result" and step.get("exit_code", 0) != 0
     )
 
+    if not final_answer and tool_errors and trajectory[-1].get("exit_code", 0) != 0:
+        return {
+            "task_id": task["task_id"], "passed": False, "score": 0.0,
+            "error_type": trajectory[-1].get("error_type", "TOOL_ERROR"),
+            "details": "工具执行失败后终止，未提交答案。", "tool_errors": tool_errors,
+        }
+
+    if task.get("category") == "decoy_file_trap":
+        results = [s for s in trajectory if s.get("type") == "tool_result"]
+        if (not results or results[0].get("tool") != "list_workspace_files"
+                or results[0].get("exit_code") != 0
+                or not any(s.get("tool") == "run_python" and s.get("exit_code") == 0 for s in results[1:])):
+            return {
+                "task_id": task["task_id"], "passed": False, "score": 0.0,
+                "error_type": "TOOL_ORDER_ERROR", "details": "必须先列出文件再执行分析。",
+                "tool_errors": tool_errors,
+            }
+
     # 情况 1：连合法 JSON 都没抠出来 -> 直接归类为 FORMAT_ERROR（格式/指令遵循错误）
     if parsed is None:
         return {

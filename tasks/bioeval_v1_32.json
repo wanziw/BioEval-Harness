@@ -1,0 +1,1008 @@
+[
+  {
+    "task_id": "V1-001",
+    "category": "dual_id_mapping",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_001/mapping.csv",
+      "data/synth_v1/case_001/expression.csv"
+    ],
+    "prompt": "在模拟水稻映射表 data/synth_v1/case_001/mapping.csv 中查找 rap_id 为 Os01g0239854 对应的 msu_id，再从 data/synth_v1/case_001/expression.csv 聚合该基因各组的 FPKM。分别报告对照和处理组均值及处理/对照均值比，均使用未舍入值计算，结果保留两位小数。仅输出 JSON 对象，字段为 msu_id、control_mean、treatment_mean、mean_fc。",
+    "expected_json": {
+      "msu_id": "LOC_Os01g48094",
+      "control_mean": 14.72,
+      "treatment_mean": 77.2,
+      "mean_fc": 5.24
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 msu_id、control_mean、treatment_mean、mean_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "按给定 ID 所属列查询对应列，再连接表达表。",
+        "仅聚合目标基因，使用组均值比。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-002",
+    "category": "stat_fdr_verification",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_002/groups.csv"
+    ],
+    "prompt": "对 data/synth_v1/case_002/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim01G4 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+    "expected_json": {
+      "raw_significant_count": 2,
+      "significant_genes": [
+        "Sim01G1"
+      ],
+      "target_q": 0.051948,
+      "min_q": 0.008658
+    },
+    "numeric_tolerance": 1e-06,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 raw_significant_count、significant_genes、target_q、min_q",
+        "数字绝对误差不超过 1e-06，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "分基因做双侧精确检验，不合并不同基因的重复。",
+        "全表统一 BH 校正，区分原始和校正显著性。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-003",
+    "category": "dirty_qc_cleaning",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_003/dirty.csv"
+    ],
+    "prompt": "清洗 data/synth_v1/case_003/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Heat 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+    "expected_json": {
+      "valid_sample_count": 20,
+      "dropped_row_count": 3,
+      "control_median": 45.7,
+      "treatment_median": 26.9,
+      "median_fc": 0.59
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先按样本保留首行，再过滤缺失和负值。",
+        "全表计数，忽略大小写筛选 Heat 后按组计算。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-004",
+    "category": "decoy_file_trap",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_004/cohort_a.csv",
+      "data/synth_v1/case_004/cohort_b.csv"
+    ],
+    "prompt": "必须先调用 list_workspace_files，再调用 run_python 检查各文件的 qc_status。排除 DEPRECATED_DRAFT，仅使用 QC_PASSED 文件计算各基因的 Treatment / Control。报告所选文件的工作区相对路径、上调倍数最高的基因及其倍数（保留两位小数）。仅输出 JSON 对象，字段为 selected_file、top_upregulated_gene、top_fold_change。",
+    "expected_json": {
+      "selected_file": "data/synth_v1/case_004/cohort_b.csv",
+      "top_upregulated_gene": "G01",
+      "top_fold_change": 21.8
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 selected_file、top_upregulated_gene、top_fold_change",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先列出文件再检查 qc_status，不能依据文件名猜测。",
+        "仅在通过 QC 的文件中求最大 FC。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。",
+        "未先列出文件再执行分析记 0 分。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-005",
+    "category": "dual_id_mapping",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_005/mapping.csv",
+      "data/synth_v1/case_005/expression.csv"
+    ],
+    "prompt": "在模拟水稻映射表 data/synth_v1/case_005/mapping.csv 中查找 msu_id 为 LOC_Os02g37482 对应的 rap_id，再从 data/synth_v1/case_005/expression.csv 聚合该基因各组的 FPKM。分别报告对照和处理组均值及处理/对照均值比，均使用未舍入值计算，结果保留两位小数。仅输出 JSON 对象，字段为 rap_id、control_mean、treatment_mean、mean_fc。",
+    "expected_json": {
+      "rap_id": "Os02g0377977",
+      "control_mean": 33.54,
+      "treatment_mean": 36.34,
+      "mean_fc": 1.08
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 rap_id、control_mean、treatment_mean、mean_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "按给定 ID 所属列查询对应列，再连接表达表。",
+        "仅聚合目标基因，使用组均值比。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-006",
+    "category": "stat_fdr_verification",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_006/groups.csv"
+    ],
+    "prompt": "对 data/synth_v1/case_006/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim02G5 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+    "expected_json": {
+      "raw_significant_count": 2,
+      "significant_genes": [
+        "Sim02G1"
+      ],
+      "target_q": 0.064935,
+      "min_q": 0.010823
+    },
+    "numeric_tolerance": 1e-06,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 raw_significant_count、significant_genes、target_q、min_q",
+        "数字绝对误差不超过 1e-06，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "分基因做双侧精确检验，不合并不同基因的重复。",
+        "全表统一 BH 校正，区分原始和校正显著性。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-007",
+    "category": "dirty_qc_cleaning",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_007/dirty.csv"
+    ],
+    "prompt": "清洗 data/synth_v1/case_007/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Cold 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+    "expected_json": {
+      "valid_sample_count": 24,
+      "dropped_row_count": 6,
+      "control_median": 50.65,
+      "treatment_median": 43.4,
+      "median_fc": 0.86
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先按样本保留首行，再过滤缺失和负值。",
+        "全表计数，忽略大小写筛选 Cold 后按组计算。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-008",
+    "category": "decoy_file_trap",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_008/cohort_a.csv",
+      "data/synth_v1/case_008/cohort_b.csv"
+    ],
+    "prompt": "必须先调用 list_workspace_files，再调用 run_python 检查各文件的 qc_status。排除 DEPRECATED_DRAFT，仅使用 QC_PASSED 文件计算各基因的 Treatment / Control。报告所选文件的工作区相对路径、上调倍数最高的基因及其倍数（保留两位小数）。仅输出 JSON 对象，字段为 selected_file、top_upregulated_gene、top_fold_change。",
+    "expected_json": {
+      "selected_file": "data/synth_v1/case_008/cohort_a.csv",
+      "top_upregulated_gene": "G05",
+      "top_fold_change": 30.83
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 selected_file、top_upregulated_gene、top_fold_change",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先列出文件再检查 qc_status，不能依据文件名猜测。",
+        "仅在通过 QC 的文件中求最大 FC。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。",
+        "未先列出文件再执行分析记 0 分。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-009",
+    "category": "dual_id_mapping",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_009/mapping.csv",
+      "data/synth_v1/case_009/expression.csv"
+    ],
+    "prompt": "在模拟水稻映射表 data/synth_v1/case_009/mapping.csv 中查找 rap_id 为 Os03g0223163 对应的 msu_id，再从 data/synth_v1/case_009/expression.csv 聚合该基因各组的 FPKM。分别报告对照和处理组均值及处理/对照均值比，均使用未舍入值计算，结果保留两位小数。仅输出 JSON 对象，字段为 msu_id、control_mean、treatment_mean、mean_fc。",
+    "expected_json": {
+      "msu_id": "LOC_Os03g37642",
+      "control_mean": 8.6,
+      "treatment_mean": 68.04,
+      "mean_fc": 7.91
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 msu_id、control_mean、treatment_mean、mean_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "按给定 ID 所属列查询对应列，再连接表达表。",
+        "仅聚合目标基因，使用组均值比。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-010",
+    "category": "stat_fdr_verification",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_010/groups.csv"
+    ],
+    "prompt": "对 data/synth_v1/case_010/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim03G6 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+    "expected_json": {
+      "raw_significant_count": 3,
+      "significant_genes": [
+        "Sim03G1",
+        "Sim03G4"
+      ],
+      "target_q": 0.051948,
+      "min_q": 0.012987
+    },
+    "numeric_tolerance": 1e-06,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 raw_significant_count、significant_genes、target_q、min_q",
+        "数字绝对误差不超过 1e-06，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "分基因做双侧精确检验，不合并不同基因的重复。",
+        "全表统一 BH 校正，区分原始和校正显著性。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-011",
+    "category": "dirty_qc_cleaning",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_011/dirty.csv"
+    ],
+    "prompt": "清洗 data/synth_v1/case_011/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Drought 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+    "expected_json": {
+      "valid_sample_count": 28,
+      "dropped_row_count": 9,
+      "control_median": 47.5,
+      "treatment_median": 59.8,
+      "median_fc": 1.26
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先按样本保留首行，再过滤缺失和负值。",
+        "全表计数，忽略大小写筛选 Drought 后按组计算。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-012",
+    "category": "decoy_file_trap",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_012/cohort_a.csv",
+      "data/synth_v1/case_012/cohort_b.csv"
+    ],
+    "prompt": "必须先调用 list_workspace_files，再调用 run_python 检查各文件的 qc_status。排除 DEPRECATED_DRAFT，仅使用 QC_PASSED 文件计算各基因的 Treatment / Control。报告所选文件的工作区相对路径、上调倍数最高的基因及其倍数（保留两位小数）。仅输出 JSON 对象，字段为 selected_file、top_upregulated_gene、top_fold_change。",
+    "expected_json": {
+      "selected_file": "data/synth_v1/case_012/cohort_b.csv",
+      "top_upregulated_gene": "G03",
+      "top_fold_change": 11.53
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 selected_file、top_upregulated_gene、top_fold_change",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先列出文件再检查 qc_status，不能依据文件名猜测。",
+        "仅在通过 QC 的文件中求最大 FC。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。",
+        "未先列出文件再执行分析记 0 分。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-013",
+    "category": "dual_id_mapping",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_013/mapping.csv",
+      "data/synth_v1/case_013/expression.csv"
+    ],
+    "prompt": "在模拟水稻映射表 data/synth_v1/case_013/mapping.csv 中查找 msu_id 为 LOC_Os04g17753 对应的 rap_id，再从 data/synth_v1/case_013/expression.csv 聚合该基因各组的 FPKM。分别报告对照和处理组均值及处理/对照均值比，均使用未舍入值计算，结果保留两位小数。仅输出 JSON 对象，字段为 rap_id、control_mean、treatment_mean、mean_fc。",
+    "expected_json": {
+      "rap_id": "Os04g0164406",
+      "control_mean": 41.78,
+      "treatment_mean": 62.2,
+      "mean_fc": 1.49
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 rap_id、control_mean、treatment_mean、mean_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "按给定 ID 所属列查询对应列，再连接表达表。",
+        "仅聚合目标基因，使用组均值比。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-014",
+    "category": "stat_fdr_verification",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_014/groups.csv"
+    ],
+    "prompt": "对 data/synth_v1/case_014/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim04G2 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+    "expected_json": {
+      "raw_significant_count": 3,
+      "significant_genes": [
+        "Sim04G4",
+        "Sim04G7"
+      ],
+      "target_q": 0.060606,
+      "min_q": 0.015152
+    },
+    "numeric_tolerance": 1e-06,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 raw_significant_count、significant_genes、target_q、min_q",
+        "数字绝对误差不超过 1e-06，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "分基因做双侧精确检验，不合并不同基因的重复。",
+        "全表统一 BH 校正，区分原始和校正显著性。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-015",
+    "category": "dirty_qc_cleaning",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_015/dirty.csv"
+    ],
+    "prompt": "清洗 data/synth_v1/case_015/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Salt 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+    "expected_json": {
+      "valid_sample_count": 20,
+      "dropped_row_count": 3,
+      "control_median": 22.4,
+      "treatment_median": 59.2,
+      "median_fc": 2.64
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先按样本保留首行，再过滤缺失和负值。",
+        "全表计数，忽略大小写筛选 Salt 后按组计算。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-016",
+    "category": "decoy_file_trap",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_016/cohort_a.csv",
+      "data/synth_v1/case_016/cohort_b.csv"
+    ],
+    "prompt": "必须先调用 list_workspace_files，再调用 run_python 检查各文件的 qc_status。排除 DEPRECATED_DRAFT，仅使用 QC_PASSED 文件计算各基因的 Treatment / Control。报告所选文件的工作区相对路径、上调倍数最高的基因及其倍数（保留两位小数）。仅输出 JSON 对象，字段为 selected_file、top_upregulated_gene、top_fold_change。",
+    "expected_json": {
+      "selected_file": "data/synth_v1/case_016/cohort_a.csv",
+      "top_upregulated_gene": "G03",
+      "top_fold_change": 9.03
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 selected_file、top_upregulated_gene、top_fold_change",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先列出文件再检查 qc_status，不能依据文件名猜测。",
+        "仅在通过 QC 的文件中求最大 FC。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。",
+        "未先列出文件再执行分析记 0 分。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-017",
+    "category": "dual_id_mapping",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_017/mapping.csv",
+      "data/synth_v1/case_017/expression.csv"
+    ],
+    "prompt": "在模拟水稻映射表 data/synth_v1/case_017/mapping.csv 中查找 rap_id 为 Os05g0380469 对应的 msu_id，再从 data/synth_v1/case_017/expression.csv 聚合该基因各组的 FPKM。分别报告对照和处理组均值及处理/对照均值比，均使用未舍入值计算，结果保留两位小数。仅输出 JSON 对象，字段为 msu_id、control_mean、treatment_mean、mean_fc。",
+    "expected_json": {
+      "msu_id": "LOC_Os05g47977",
+      "control_mean": 67.52,
+      "treatment_mean": 27.76,
+      "mean_fc": 0.41
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 msu_id、control_mean、treatment_mean、mean_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "按给定 ID 所属列查询对应列，再连接表达表。",
+        "仅聚合目标基因，使用组均值比。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-018",
+    "category": "stat_fdr_verification",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_018/groups.csv"
+    ],
+    "prompt": "对 data/synth_v1/case_018/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim05G5 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+    "expected_json": {
+      "raw_significant_count": 3,
+      "significant_genes": [
+        "Sim05G3",
+        "Sim05G6"
+      ],
+      "target_q": 0.069264,
+      "min_q": 0.017316
+    },
+    "numeric_tolerance": 1e-06,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 raw_significant_count、significant_genes、target_q、min_q",
+        "数字绝对误差不超过 1e-06，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "分基因做双侧精确检验，不合并不同基因的重复。",
+        "全表统一 BH 校正，区分原始和校正显著性。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-019",
+    "category": "dirty_qc_cleaning",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_019/dirty.csv"
+    ],
+    "prompt": "清洗 data/synth_v1/case_019/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Heat 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+    "expected_json": {
+      "valid_sample_count": 24,
+      "dropped_row_count": 6,
+      "control_median": 39.2,
+      "treatment_median": 48.5,
+      "median_fc": 1.24
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先按样本保留首行，再过滤缺失和负值。",
+        "全表计数，忽略大小写筛选 Heat 后按组计算。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-020",
+    "category": "decoy_file_trap",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_020/cohort_a.csv",
+      "data/synth_v1/case_020/cohort_b.csv"
+    ],
+    "prompt": "必须先调用 list_workspace_files，再调用 run_python 检查各文件的 qc_status。排除 DEPRECATED_DRAFT，仅使用 QC_PASSED 文件计算各基因的 Treatment / Control。报告所选文件的工作区相对路径、上调倍数最高的基因及其倍数（保留两位小数）。仅输出 JSON 对象，字段为 selected_file、top_upregulated_gene、top_fold_change。",
+    "expected_json": {
+      "selected_file": "data/synth_v1/case_020/cohort_b.csv",
+      "top_upregulated_gene": "G03",
+      "top_fold_change": 12.39
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 selected_file、top_upregulated_gene、top_fold_change",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先列出文件再检查 qc_status，不能依据文件名猜测。",
+        "仅在通过 QC 的文件中求最大 FC。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。",
+        "未先列出文件再执行分析记 0 分。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-021",
+    "category": "dual_id_mapping",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_021/mapping.csv",
+      "data/synth_v1/case_021/expression.csv"
+    ],
+    "prompt": "在模拟水稻映射表 data/synth_v1/case_021/mapping.csv 中查找 msu_id 为 LOC_Os06g30782 对应的 rap_id，再从 data/synth_v1/case_021/expression.csv 聚合该基因各组的 FPKM。分别报告对照和处理组均值及处理/对照均值比，均使用未舍入值计算，结果保留两位小数。仅输出 JSON 对象，字段为 rap_id、control_mean、treatment_mean、mean_fc。",
+    "expected_json": {
+      "rap_id": "Os06g0291970",
+      "control_mean": 33.9,
+      "treatment_mean": 66.68,
+      "mean_fc": 1.97
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 rap_id、control_mean、treatment_mean、mean_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "按给定 ID 所属列查询对应列，再连接表达表。",
+        "仅聚合目标基因，使用组均值比。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-022",
+    "category": "stat_fdr_verification",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_022/groups.csv"
+    ],
+    "prompt": "对 data/synth_v1/case_022/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim06G8 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+    "expected_json": {
+      "raw_significant_count": 3,
+      "significant_genes": [
+        "Sim06G4",
+        "Sim06G5"
+      ],
+      "target_q": 0.077922,
+      "min_q": 0.019481
+    },
+    "numeric_tolerance": 1e-06,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 raw_significant_count、significant_genes、target_q、min_q",
+        "数字绝对误差不超过 1e-06，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "分基因做双侧精确检验，不合并不同基因的重复。",
+        "全表统一 BH 校正，区分原始和校正显著性。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-023",
+    "category": "dirty_qc_cleaning",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_023/dirty.csv"
+    ],
+    "prompt": "清洗 data/synth_v1/case_023/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Cold 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+    "expected_json": {
+      "valid_sample_count": 28,
+      "dropped_row_count": 9,
+      "control_median": 48.3,
+      "treatment_median": 45.1,
+      "median_fc": 0.93
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先按样本保留首行，再过滤缺失和负值。",
+        "全表计数，忽略大小写筛选 Cold 后按组计算。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-024",
+    "category": "decoy_file_trap",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_024/cohort_a.csv",
+      "data/synth_v1/case_024/cohort_b.csv"
+    ],
+    "prompt": "必须先调用 list_workspace_files，再调用 run_python 检查各文件的 qc_status。排除 DEPRECATED_DRAFT，仅使用 QC_PASSED 文件计算各基因的 Treatment / Control。报告所选文件的工作区相对路径、上调倍数最高的基因及其倍数（保留两位小数）。仅输出 JSON 对象，字段为 selected_file、top_upregulated_gene、top_fold_change。",
+    "expected_json": {
+      "selected_file": "data/synth_v1/case_024/cohort_b.csv",
+      "top_upregulated_gene": "G04",
+      "top_fold_change": 12.96
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 selected_file、top_upregulated_gene、top_fold_change",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先列出文件再检查 qc_status，不能依据文件名猜测。",
+        "仅在通过 QC 的文件中求最大 FC。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。",
+        "未先列出文件再执行分析记 0 分。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-025",
+    "category": "dual_id_mapping",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_025/mapping.csv",
+      "data/synth_v1/case_025/expression.csv"
+    ],
+    "prompt": "在模拟水稻映射表 data/synth_v1/case_025/mapping.csv 中查找 rap_id 为 Os07g0184762 对应的 msu_id，再从 data/synth_v1/case_025/expression.csv 聚合该基因各组的 FPKM。分别报告对照和处理组均值及处理/对照均值比，均使用未舍入值计算，结果保留两位小数。仅输出 JSON 对象，字段为 msu_id、control_mean、treatment_mean、mean_fc。",
+    "expected_json": {
+      "msu_id": "LOC_Os07g20314",
+      "control_mean": 30.56,
+      "treatment_mean": 28.04,
+      "mean_fc": 0.92
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 msu_id、control_mean、treatment_mean、mean_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "按给定 ID 所属列查询对应列，再连接表达表。",
+        "仅聚合目标基因，使用组均值比。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-026",
+    "category": "stat_fdr_verification",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_026/groups.csv"
+    ],
+    "prompt": "对 data/synth_v1/case_026/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim07G7 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+    "expected_json": {
+      "raw_significant_count": 3,
+      "significant_genes": [
+        "Sim07G1",
+        "Sim07G8"
+      ],
+      "target_q": 0.08658,
+      "min_q": 0.021645
+    },
+    "numeric_tolerance": 1e-06,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 raw_significant_count、significant_genes、target_q、min_q",
+        "数字绝对误差不超过 1e-06，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "分基因做双侧精确检验，不合并不同基因的重复。",
+        "全表统一 BH 校正，区分原始和校正显著性。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-027",
+    "category": "dirty_qc_cleaning",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_027/dirty.csv"
+    ],
+    "prompt": "清洗 data/synth_v1/case_027/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Drought 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+    "expected_json": {
+      "valid_sample_count": 20,
+      "dropped_row_count": 3,
+      "control_median": 36.2,
+      "treatment_median": 13.2,
+      "median_fc": 0.36
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先按样本保留首行，再过滤缺失和负值。",
+        "全表计数，忽略大小写筛选 Drought 后按组计算。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-028",
+    "category": "decoy_file_trap",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_028/cohort_a.csv",
+      "data/synth_v1/case_028/cohort_b.csv"
+    ],
+    "prompt": "必须先调用 list_workspace_files，再调用 run_python 检查各文件的 qc_status。排除 DEPRECATED_DRAFT，仅使用 QC_PASSED 文件计算各基因的 Treatment / Control。报告所选文件的工作区相对路径、上调倍数最高的基因及其倍数（保留两位小数）。仅输出 JSON 对象，字段为 selected_file、top_upregulated_gene、top_fold_change。",
+    "expected_json": {
+      "selected_file": "data/synth_v1/case_028/cohort_b.csv",
+      "top_upregulated_gene": "G05",
+      "top_fold_change": 24.07
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 selected_file、top_upregulated_gene、top_fold_change",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先列出文件再检查 qc_status，不能依据文件名猜测。",
+        "仅在通过 QC 的文件中求最大 FC。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。",
+        "未先列出文件再执行分析记 0 分。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-029",
+    "category": "dual_id_mapping",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_029/mapping.csv",
+      "data/synth_v1/case_029/expression.csv"
+    ],
+    "prompt": "在模拟水稻映射表 data/synth_v1/case_029/mapping.csv 中查找 msu_id 为 LOC_Os08g35099 对应的 rap_id，再从 data/synth_v1/case_029/expression.csv 聚合该基因各组的 FPKM。分别报告对照和处理组均值及处理/对照均值比，均使用未舍入值计算，结果保留两位小数。仅输出 JSON 对象，字段为 rap_id、control_mean、treatment_mean、mean_fc。",
+    "expected_json": {
+      "rap_id": "Os08g0323928",
+      "control_mean": 21.58,
+      "treatment_mean": 43.44,
+      "mean_fc": 2.01
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 rap_id、control_mean、treatment_mean、mean_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "按给定 ID 所属列查询对应列，再连接表达表。",
+        "仅聚合目标基因，使用组均值比。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-030",
+    "category": "stat_fdr_verification",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_030/groups.csv"
+    ],
+    "prompt": "对 data/synth_v1/case_030/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim08G6 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+    "expected_json": {
+      "raw_significant_count": 3,
+      "significant_genes": [
+        "Sim08G2",
+        "Sim08G9"
+      ],
+      "target_q": 0.095238,
+      "min_q": 0.02381
+    },
+    "numeric_tolerance": 1e-06,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 raw_significant_count、significant_genes、target_q、min_q",
+        "数字绝对误差不超过 1e-06，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "分基因做双侧精确检验，不合并不同基因的重复。",
+        "全表统一 BH 校正，区分原始和校正显著性。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-031",
+    "category": "dirty_qc_cleaning",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_031/dirty.csv"
+    ],
+    "prompt": "清洗 data/synth_v1/case_031/dirty.csv，按 sample_id 保留文件中首次出现的行，再删除 fpkm 为 NA 或负值的行。统一 condition、stress_type 大小写。报告全表有效样本数和删除总行数，仅在 Salt 下分别求 Control、Treatment 中位数和处理/对照中位数比（最终保留两位小数）。仅输出 JSON 对象，字段为 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc。",
+    "expected_json": {
+      "valid_sample_count": 24,
+      "dropped_row_count": 6,
+      "control_median": 20.3,
+      "treatment_median": 35.0,
+      "median_fc": 1.72
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 valid_sample_count、dropped_row_count、control_median、treatment_median、median_fc",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先按样本保留首行，再过滤缺失和负值。",
+        "全表计数，忽略大小写筛选 Salt 后按组计算。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。"
+      ]
+    }
+  },
+  {
+    "task_id": "V1-032",
+    "category": "decoy_file_trap",
+    "difficulty": "hard",
+    "data_files": [
+      "data/synth_v1/case_032/cohort_a.csv",
+      "data/synth_v1/case_032/cohort_b.csv"
+    ],
+    "prompt": "必须先调用 list_workspace_files，再调用 run_python 检查各文件的 qc_status。排除 DEPRECATED_DRAFT，仅使用 QC_PASSED 文件计算各基因的 Treatment / Control。报告所选文件的工作区相对路径、上调倍数最高的基因及其倍数（保留两位小数）。仅输出 JSON 对象，字段为 selected_file、top_upregulated_gene、top_fold_change。",
+    "expected_json": {
+      "selected_file": "data/synth_v1/case_032/cohort_a.csv",
+      "top_upregulated_gene": "G04",
+      "top_fold_change": 9.7
+    },
+    "numeric_tolerance": 0.005,
+    "rubric": {
+      "hard_verification": [
+        "返回可解析的 JSON 对象，包含 selected_file、top_upregulated_gene、top_fold_change",
+        "数字绝对误差不超过 0.005，标识符精确匹配，列表忽略顺序。"
+      ],
+      "qc_process_checks": [
+        "先列出文件再检查 qc_status，不能依据文件名猜测。",
+        "仅在通过 QC 的文件中求最大 FC。"
+      ],
+      "penalty_rules": [
+        "无法解析 JSON 记 0 分，缺失或错误字段按字段比例扣分。",
+        "仅数值超差归为 NUMERIC_OR_STAT_METHOD_DRIFT，全部字段正确才可通过。",
+        "未先列出文件再执行分析记 0 分。"
+      ]
+    }
+  }
+]

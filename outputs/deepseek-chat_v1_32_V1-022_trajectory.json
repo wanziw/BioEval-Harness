@@ -1,0 +1,98 @@
+{
+  "task_id": "V1-022",
+  "model": "deepseek-chat",
+  "prompt": "对 data/synth_v1/case_022/groups.csv 每个基因的 Treatment 和 Control 组 FPKM 做双侧精确 Mann-Whitney U 检验（method=exact），全部基因一起做 Benjamini-Hochberg 校正。报告原始 p<0.05 的基因数、校正后 q<0.05 的基因 ID 列表、Sim06G8 的校正 q 值及全表最小 q 值（先判断显著性，再保留 6 位小数）。仅输出 JSON 对象，字段为 raw_significant_count、significant_genes、target_q、min_q。",
+  "report_tag": "deepseek-chat_v1_32",
+  "enable_self_correction": true,
+  "result": {
+    "task_id": "V1-022",
+    "passed": true,
+    "score": 1.0,
+    "error_type": "NONE",
+    "details": "全部字段校验通过",
+    "tool_errors": 0,
+    "parsed_output": {
+      "raw_significant_count": 3,
+      "significant_genes": [
+        "Sim06G4",
+        "Sim06G5"
+      ],
+      "target_q": 0.077922,
+      "min_q": 0.019481
+    },
+    "steps": 5
+  },
+  "trajectory": [
+    {
+      "step": 1,
+      "type": "tool_call",
+      "tool": "list_workspace_files",
+      "args": {}
+    },
+    {
+      "step": 1,
+      "type": "tool_result",
+      "tool": "list_workspace_files",
+      "exit_code": 0,
+      "files": [
+        "data/synth_v1/case_022/groups.csv"
+      ]
+    },
+    {
+      "step": 2,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "import pandas as pd\ndf = pd.read_csv(\"data/synth_v1/case_022/groups.csv\")\nprint(df.shape)\nprint(df.head(20))\nprint(df.columns.tolist())\nprint(df.dtypes)\n"
+      }
+    },
+    {
+      "step": 2,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "(108, 3)\n    gene_id  condition   fpkm\n0   Sim06G7    Control  105.8\n1   Sim06G6    Control  136.3\n2   Sim06G7  Treatment   40.5\n3   Sim06G4  Treatment  115.1\n4   Sim06G6    Control  139.7\n5   Sim06G7  Treatment  144.0\n6   Sim06G6    Control    8.0\n7   Sim06G5  Treatment  130.8\n8   Sim06G7    Control   98.0\n9   Sim06G5  Treatment   77.2\n10  Sim06G1    Control   14.1\n11  Sim06G3  Treatment  108.3\n12  Sim06G6    Control  114.6\n13  Sim06G5    Control   56.6\n14  Sim06G7    Control    6.4\n15  Sim06G1    Control   64.7\n16  Sim06G8    Control   36.1\n17  Sim06G1  Treatment   44.9\n18  Sim06G9  Treatment   29.6\n19  Sim06G5  Treatment  138.6\n['gene_id', 'condition', 'fpkm']\ngene_id       object\ncondition     object\nfpkm         float64\ndtype: object\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 3,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "import pandas as pd\ndf = pd.read_csv(\"data/synth_v1/case_022/groups.csv\")\nprint(df.groupby(['gene_id','condition']).size().unstack())\nprint(df['condition'].unique())\nprint(df['gene_id'].nunique())\n"
+      }
+    },
+    {
+      "step": 3,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "condition  Control  Treatment\ngene_id                      \nSim06G1          6          6\nSim06G2          6          6\nSim06G3          6          6\nSim06G4          6          6\nSim06G5          6          6\nSim06G6          6          6\nSim06G7          6          6\nSim06G8          6          6\nSim06G9          6          6\n['Control' 'Treatment']\n9\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 4,
+      "type": "tool_call",
+      "tool": "run_python",
+      "args": {
+        "code": "import pandas as pd, numpy as np\nfrom scipy.stats import mannwhitneyu\nfrom statsmodels.stats.multitest import multipletests\n\ndf = pd.read_csv(\"data/synth_v1/case_022/groups.csv\")\nrows=[]\nfor g, sub in df.groupby('gene_id'):\n    t = sub.loc[sub.condition=='Treatment','fpkm'].values\n    c = sub.loc[sub.condition=='Control','fpkm'].values\n    res = mannwhitneyu(t, c, alternative='two-sided', method='exact')\n    rows.append((g, res.statistic, res.pvalue))\nres_df = pd.DataFrame(rows, columns=['gene_id','U','p'])\nres_df = res_df.sort_values('gene_id').reset_index(drop=True)\nprint(res_df)\nq = multipletests(res_df['p'].values, method='fdr_bh')[1]\nres_df['q']=q\nprint(res_df)\nprint(\"raw sig count:\", (res_df.p<0.05).sum())\nprint(\"sig genes:\", res_df.loc[res_df.q<0.05,'gene_id'].tolist())\nprint(\"target q:\", res_df.loc[res_df.gene_id=='Sim06G8','q'].values)\nprint(\"min q:\", res_df['q'].min())\n"
+      }
+    },
+    {
+      "step": 4,
+      "type": "tool_result",
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "   gene_id     U         p\n0  Sim06G1  26.0  0.240260\n1  Sim06G2  18.0  1.000000\n2  Sim06G3  14.0  0.588745\n3  Sim06G4  36.0  0.002165\n4  Sim06G5  35.0  0.004329\n5  Sim06G6  20.0  0.818182\n6  Sim06G7  22.0  0.588745\n7  Sim06G8  32.0  0.025974\n8  Sim06G9  21.0  0.699134\n   gene_id     U         p         q\n0  Sim06G1  26.0  0.240260  0.540584\n1  Sim06G2  18.0  1.000000  1.000000\n2  Sim06G3  14.0  0.588745  0.883117\n3  Sim06G4  36.0  0.002165  0.019481\n4  Sim06G5  35.0  0.004329  0.019481\n5  Sim06G6  20.0  0.818182  0.920455\n6  Sim06G7  22.0  0.588745  0.883117\n7  Sim06G8  32.0  0.025974  0.077922\n8  Sim06G9  21.0  0.699134  0.898887\nraw sig count: 3\nsig genes: ['Sim06G4', 'Sim06G5']\ntarget q: [0.07792208]\nmin q: 0.01948051948051948\n",
+      "stderr": "",
+      "timed_out": false
+    },
+    {
+      "step": 5,
+      "type": "final_answer",
+      "content": "{\"raw_significant_count\": 3, \"significant_genes\": [\"Sim06G4\", \"Sim06G5\"], \"target_q\": 0.077922, \"min_q\": 0.019481}"
+    }
+  ]
+}

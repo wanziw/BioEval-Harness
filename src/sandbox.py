@@ -12,6 +12,7 @@ sandbox.py — 极简科研代码执行沙盒（把大模型写的代码关进�
 4. 用完即毁（cleanup）：跑完一道题就把临时目录删掉，保证题目之间互不污染。
 """
 
+import os
 import shutil
 import subprocess
 import sys
@@ -26,8 +27,8 @@ class CodeSandbox:
         self.project_root = Path(project_root).resolve()
         self.timeout = timeout
 
-        # 2. 在系统临时文件夹（macOS 下通常是 /var/folders/...）新建一个专属空目录，当“隔离厨房”
-        self.workdir = Path(tempfile.mkdtemp(prefix="bioeval_sandbox_"))
+        # 临时副本也留在项目内，任务结束即清理。
+        self.workdir = Path(tempfile.mkdtemp(prefix=".bioeval_sandbox_", dir=self.project_root))
 
         # 3. 只把这道题允许看的数据文件“拷贝”进临时目录（原目录里的文件只读不动，绝不会被改坏）
         for rel_path in data_files:
@@ -52,6 +53,7 @@ class CodeSandbox:
             proc = subprocess.run(
                 [sys.executable, str(script_path)],
                 cwd=str(self.workdir),
+                env={k: v for k, v in os.environ.items() if k not in {"OPENAI_API_KEY", "DEEPSEEK_API_KEY"}},
                 capture_output=True,
                 text=True,
                 timeout=self.timeout,
