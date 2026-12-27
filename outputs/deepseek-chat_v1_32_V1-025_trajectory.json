@@ -67,7 +67,7 @@
       "tool": "run_python",
       "exit_code": 1,
       "stdout": "",
-      "stderr": "Traceback (most recent call last):\n  File \"/Users/wangzixuan/Documents/Project/BioEval-Harness/.bioeval_sandbox_0br9vc_y/_agent_step.py\", line 1, in <module>\n    sub = e[e['msu_id']=='LOC_Os07g20314']\n          ^\nNameError: name 'e' is not defined\n",
+      "stderr": "Traceback (most recent call last):\n  File \"<workspace>/_agent_step.py\", line 1, in <module>\n    sub = e[e['msu_id']=='LOC_Os07g20314']\n          ^\nNameError: name 'e' is not defined\n",
       "timed_out": false
     },
     {

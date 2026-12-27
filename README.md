@@ -1,37 +1,47 @@
 # BioEval-Harness
 
-**A Lightweight Verifiable Agent Harness & Error-Attribution Benchmark for Bioinformatics / AI4Science**
+**Can an agent reach a correct scientific answer, and can we check how it got there?**
 
-面向真实生物信息学与生命科学数据分析场景的**轻量级科研智能体评测沙盒（Agent Harness）、可验证自动判分器（Programmatic Verifier）与错例归因框架**。
+BioEval-Harness runs tool-using agents on small bioinformatics tasks, records their actions and checks structured answers field by field. The bundled tasks use synthetic data and can be inspected without sending anything to a model.
 
-## Why BioEval-Harness?
-当前科学大模型与科研 Agent 评测普遍面临三大痛点：
-1. **伪闭环 / 易刷榜**：仅靠纯文本问答，无法检验模型在真实多表、双套基因命名（RAP vs MSU）、统计口径边界下的代码执行与科学判断能力；
-2. **缺少防篡改沙盒**：Agent 直接在工作目录运行脚本时可能覆盖源数据或陷入死循环；
-3. **只有总分没有归因**：缺乏细粒度 Bad Case 分类（格式错误 vs 工具报错 vs 统计口径漂移 vs 生物学逻辑误判），难以反哺 SFT / RL 数据合成。
+[Run offline](#quick-start) · [Inspect the 32 tasks](tasks/bioeval_v1_32.json) · [See a scored run](outputs/report_deepseek-chat_v1_32.md) · [SciTrace](https://github.com/wanziw/SciTrace)
 
-## Architecture
+## 两个项目怎样配合
+
+[SciTrace](https://github.com/wanziw/SciTrace) 帮研究者把一次纠错整理成题面、证据和评分细则。BioEval-Harness 关注能独立核对的部分，例如样本是否一致、数值是否正确、工具出错后能否恢复。两个公开项目可以独立运行。跨项目自动实验设计仍在研究中。
+
+## 从一道题到一条可复核的轨迹
+
+```mermaid
+flowchart LR
+    T[题目与文件清单] --> A[智能体]
+    A --> P[列目录或执行 Python]
+    P -->|工具结果| A
+    A -->|交卷| V[逐字段判分]
+    K[预设答案与容差] --> V
+    V --> D[轨迹诊断]
 ```
-Task Spec (JSON + Rubric) + Raw Bio Data
-        │
-        ▼
-[Agent Harness]  ── Function Calling (list_workspace_files / run_python) ──▶ [Isolated Code Sandbox]
-        │                                                                      (Copy-on-read + Timeout)
-        ▼ (Trajectory + Final JSON)
-[Programmatic Verifier & Bad-Case Auditor] ──▶ Pass@1 Report + Error Taxonomy (for SFT/RL Data Synthesis)
-```
+
+### 一次答对，过程里能有错误吗？
+
+[开启自纠的 32 题记录](outputs/report_deepseek-chat_v1_32.md)和[关闭自纠的 32 题记录](outputs/report_deepseek-chat_v1_32_no_sc.md)都得到 32/32。前一组有一次工具报错，智能体修正后交出了正确答案。后一组没有工具报错，因此无法据此比较两组的纠错能力。
+
+这组小型合成题用于检查评测流程。诊断时会分开记录最终答案、工具错误和对话完整性。[查看诊断汇总](outputs/diagnosis_summary.md)。
+
+> **Execution boundary** — The runner copies input files into a temporary directory and limits execution time. The Python subprocess retains host permissions. Use an isolated environment without unrelated credentials or private files for live agent runs. Check tracebacks and model outputs for private details before sharing them.
 
 ## Quick Start
 
-### 1. 离线快速验证（零 API 费用，跑通沙盒与判分器）
+### 1. 离线检查题库和判分器（不调用模型）
 ```bash
+python3 -m pip install -r requirements.txt
 python3 run_eval.py --dry-run
 ```
 
 ### 2. 评测真实模型（兼容 DeepSeek / Qwen / OpenAI / vLLM）
 ```bash
-pip install -r requirements.txt
-export OPENAI_API_KEY="your_api_key"
+read -rs OPENAI_API_KEY  # Bash or Zsh. Enter the key locally.
+export OPENAI_API_KEY
 export OPENAI_BASE_URL="https://api.deepseek.com/v1"
 python3 run_eval.py --model deepseek-chat
 ```
@@ -49,10 +59,10 @@ python3 -m src.diagnose --outputs-dir outputs --out-dir outputs
 
 真实评测时移除 `--dry-run`，用不同的 `--report-tag` 区分报告与轨迹。加上 `--no-self-correction` 后，工具首次报错即结束当前题。子进程在临时工作目录执行模型代码，运行真实评测请使用隔离环境。
 
-诊断保留原始日志。无工具报错且对话完整的 PASS 写入 `sft_train.jsonl`。FAIL 的最终错误类型、首次可定位错误及截至该事件的轨迹写入 `dpo_failed_manifest.jsonl`，仅含失败样本，不构造偏好对。缺少中间证据时采用首次交卷或最后可见步骤，空轨迹的起点为 null。
+诊断过程保留输入记录。仓库展示的两份历史报错已将运行机器的绝对路径换成占位符。无工具报错且对话完整的 PASS 写入 `sft_train.jsonl`。FAIL 的最终错误类型、首次可定位错误及截至该事件的轨迹写入 `dpo_failed_manifest.jsonl`，仅含失败样本，不构造偏好对。缺少中间证据时采用首次交卷或最后可见步骤，空轨迹的起点为 null。
 
 ## Roadmap
-- [x] Isolated Python sandbox with read-only data copy & timeout guard
+- [x] Temporary working directory with input copies and a Python timeout
 - [x] OpenAI-compatible Function Calling Agent Harness & full trajectory logging
 - [x] Programmatic Verifier & automated Bad Case Taxonomy
 - [x] Deterministic task & rubric generator (`src/synth_task.py`)

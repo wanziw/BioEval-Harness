@@ -82,7 +82,7 @@
       "tool": "run_python",
       "exit_code": 1,
       "stdout": "",
-      "stderr": "Traceback (most recent call last):\n  File \"/var/folders/cj/l2jcnqb53_n00_r38h1q564r0000gn/T/bioeval_sandbox_mqnbna__/_agent_step.py\", line 4, in <module>\n    from statsmodels.stats.multitest import multipletests\nModuleNotFoundError: No module named 'statsmodels'\n",
+      "stderr": "Traceback (most recent call last):\n  File \"<workspace>/_agent_step.py\", line 4, in <module>\n    from statsmodels.stats.multitest import multipletests\nModuleNotFoundError: No module named 'statsmodels'\n",
       "timed_out": false
     },
     {
